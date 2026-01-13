@@ -28,6 +28,8 @@ echo "Killing any active jamfHelper notifications..."
 
 # Remove all script resources (if present).
 echo "Removing existing script resources..."
+remove_resource "${3}/Library/LaunchDaemons/com.github.wavebirddash.install-or-defer.plist"
+remove_resource "${3}/Library/Preferences/com.github.wavebirddash.install-or-defer.plist"
 remove_resource "${3}/Library/LaunchDaemons/com.github.mpanighetti.install-or-defer.plist"
 remove_resource "${3}/Library/Preferences/com.github.mpanighetti.install-or-defer.plist"
 remove_resource "${3}/Library/Scripts/Install or Defer.sh"
