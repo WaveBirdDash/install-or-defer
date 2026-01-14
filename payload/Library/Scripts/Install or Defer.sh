@@ -5,11 +5,11 @@
 #
 #            Name:  Install or Defer.sh
 #     Description:  This script prompts users to install Apple system updates that the IT department has deemed "critical." Users will have the option to install the listed updates or defer for the established time period, with a LaunchDaemon periodically triggering the script to rerun. After a specified amount of time, alerts will be displayed until all required updates have been run, and if updates requiring a restart were run, the system restarts automatically.
-#                   https://github.com/mpanighetti/install-or-defer
+#                   https://github.com/wavebirddash/install-or-defer
 #         Authors:  Mario Panighetti and Elliot Jordan
 #         Created:  2017-03-09
-#   Last Modified:  2025-01-06
-#         Version:  7.0.1
+#   Last Modified:  2026-01-13
+#         Version:  8.0
 #
 ###
 
@@ -17,7 +17,7 @@
 ########################## FILE PATHS AND IDENTIFIERS #########################
 
 # The bundle identifier of the LaunchDaemon that is used to call this script. This should match the Label key in the LaunchDaemon, and is generally the same as the LaunchDaemon's filename (minus the ".plist" extension).
-BUNDLE_ID="com.github.mpanighetti.install-or-defer"
+BUNDLE_ID="com.github.wavebirddash.install-or-defer"
 
 # Path to a plist file that is used to store settings locally. By default, this uses the script's bundle identifier as its filename. Omit ".plist" extension from the file path.
 PLIST="/Library/Preferences/${BUNDLE_ID}"
@@ -146,7 +146,7 @@ quit_jamfhelper () {
 # Deletes cached results of previous software update checks, force-restarts the com.apple.softwareupdated system service, and sleeps for a period specified by the function run command. This is a workaround for reliability issues with repeated software update checks in macOS versions prior to macOS Ventura 13.3.
 restart_softwareupdate_daemon () {
 
-    if [[ "$OS_MAJOR" -lt 13 ]] || [[ "$OS_MAJOR" -eq 13 && "$OS_MINOR" -lt 3 ]]; then
+    if [[ "$MACOS_MAJOR" -eq 13 && "$MACOS_MINOR" -lt 3 ]]; then
         echo "Deleting cached update check data..."
         /usr/bin/defaults delete "/Library/Preferences/com.apple.SoftwareUpdate.plist"
         /bin/rm -f "/Library/Preferences/com.apple.SoftwareUpdate.plist"
@@ -240,14 +240,10 @@ display_act_msg () {
 
 }
 
-# Opens Software Update in current user context. Method differs by macOS version.
+# Opens Software Update in current user context.
 open_software_update () {
 
-    if [[ "$OS_MAJOR" -lt 13 ]]; then
-        /bin/launchctl asuser "$USER_ID" open "/System/Library/PreferencePanes/SoftwareUpdate.prefPane"
-    else
-        /bin/launchctl asuser "$USER_ID" open "x-apple.systempreferences:com.apple.Software-Update-Settings.extension"
-    fi
+    /bin/launchctl asuser "$USER_ID" open "x-apple.systempreferences:com.apple.Software-Update-Settings.extension"
 
 }
 
@@ -481,14 +477,14 @@ fi
 PLATFORM_ARCH="$(/usr/bin/arch)"
 
 # Determine macOS version.
-OS_MAJOR=$(/usr/bin/sw_vers -productVersion | /usr/bin/awk -F . '{print $1}')
-OS_MINOR=$(/usr/bin/sw_vers -productVersion | /usr/bin/awk -F . '{print $2}')
+MACOS_MAJOR=$(/usr/bin/sw_vers -productVersion | /usr/bin/awk -F . '{print $1}')
+MACOS_MINOR=$(/usr/bin/sw_vers -productVersion | /usr/bin/awk -F . '{print $2}')
 
-# This script has currently been tested in macOS 12 through macOS 15, and will exit with error for older macOS versions. As a general rule, support for a macOS release is removed when it's been more than a year since that release was last updated. macOS versions newer than the tested range will proceed with a warning that compatibility may not have been tested; once new versions of macOS are released, this logic should be updated after the script has been tested successfully.
-if [[ "$OS_MAJOR" -lt 12 ]]; then
-    bail_out "❌ ERROR: This script supports macOS 12 Monterey, macOS 13 Ventura, macOS 14 Sonoma, and macOS 15 Sequoia, but this Mac is running macOS ${OS_MAJOR}.${OS_MINOR}, unable to proceed."
-elif [[ "$OS_MAJOR" -gt 15 ]]; then
-    echo "⚠️ WARNING: This Mac is running macOS ${OS_MAJOR}.${OS_MINOR}, which has not yet been tested for compatibility with this script. If you encounter any issues running this script on this macOS release, please submit an issue or pull request on GitHub for fixes."
+# This script has currently been tested in macOS 13 through macOS 26, and will exit with error for older macOS versions. As a general rule, support for a macOS release is removed when it's been more than a year since that release was last updated. macOS versions newer than the tested range will proceed with a warning that compatibility may not have been tested; once new versions of macOS are released, this logic should be updated after the script has been tested successfully.
+if [[ "$MACOS_MAJOR" -lt 13 ]]; then
+    bail_out "❌ ERROR: This script supports macOS 13 Ventura, macOS 14 Sonoma, macOS 15 Sequoia, and macOS 26 Tahoe, but this Mac is running macOS ${MACOS_MAJOR}.${MACOS_MINOR}, unable to proceed."
+elif [[ "$MACOS_MAJOR" -gt 26 ]]; then
+    echo "⚠️ WARNING: This Mac is running macOS ${MACOS_MAJOR}.${MACOS_MINOR}, which has not yet been tested for compatibility with this script. If you encounter any issues running this script on this macOS release, please submit an issue or pull request on GitHub for fixes."
 fi
 
 # Determine software update custom catalog URL if defined. Used for running beta macOS releases. This URL needs to be retained in /Library/Preferences/com.apple.SoftwareUpdate.plist if that file is reset in the restart_softwareupdate_daemon function.
@@ -564,11 +560,7 @@ if [[ -n "$MESSAGING_LOGO_CUSTOM" ]] && [[ -f "$MESSAGING_LOGO_CUSTOM" ]]; then
     MESSAGING_LOGO="$MESSAGING_LOGO_CUSTOM"
 else
     echo "Messaging logo undefined by admininstrator, or not found at specified path. Using default value."
-    if [[ "$OS_MAJOR" -lt 13 ]]; then
-        MESSAGING_LOGO="/System/Library/PreferencePanes/SoftwareUpdate.prefPane/Contents/Resources/SoftwareUpdate.icns"
-    else
-        MESSAGING_LOGO="/System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/Current/Resources/SoftwareUpdate.icns"
-    fi
+    MESSAGING_LOGO="/System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/Current/Resources/SoftwareUpdate.icns"
 fi
 echo "Messaging logo: ${MESSAGING_LOGO}"
 

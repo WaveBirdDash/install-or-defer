@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.github.mpanighetti.install-or-defer</string>
+	<string>com.github.wavebirddash.install-or-defer</string>
 	<key>Program</key>
 	<string>/Library/Scripts/Install or Defer.sh</string>
 	<key>RunAtLoad</key>
